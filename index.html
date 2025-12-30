@@ -1,0 +1,2448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>测评小程序</title>
+  <!-- Tailwind CSS v3 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  <!-- QR Code Generator -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#6B7280',
+            success: '#10B981',
+            warning: '#F59E0B',
+            danger: '#EF4444',
+            info: '#3B82F6',
+            light: '#F3F4F6',
+            dark: '#1F2937'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            card: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+            'card-hover': '0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .transition-all-300 {
+        transition: all 0.3s ease;
+      }
+      .card {
+        @apply bg-white rounded-lg shadow-card p-6 transition-all-300;
+      }
+      .card:hover {
+        @apply shadow-card-hover;
+      }
+      .btn {
+        @apply px-4 py-2 rounded-md font-medium transition-all-300 focus:outline-none focus:ring-2 focus:ring-offset-2;
+      }
+      .btn-primary {
+        @apply bg-primary text-white hover:bg-blue-600 focus:ring-blue-500;
+      }
+      .btn-success {
+        @apply bg-success text-white hover:bg-green-600 focus:ring-green-500;
+      }
+      .btn-warning {
+        @apply bg-warning text-white hover:bg-yellow-600 focus:ring-yellow-500;
+      }
+      .btn-danger {
+        @apply bg-danger text-white hover:bg-red-600 focus:ring-red-500;
+      }
+      .btn-outline {
+        @apply border border-gray-300 text-gray-700 hover:bg-gray-50 focus:ring-gray-500;
+      }
+      .input {
+        @apply w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+      }
+      .label {
+        @apply block text-sm font-medium text-gray-700 mb-1;
+      }
+      .badge {
+        @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
+      }
+      .badge-primary {
+        @apply bg-blue-100 text-blue-800;
+      }
+      .badge-success {
+        @apply bg-green-100 text-green-800;
+      }
+      .badge-warning {
+        @apply bg-yellow-100 text-yellow-800;
+      }
+      .badge-danger {
+        @apply bg-red-100 text-red-800;
+      }
+      .table-header {
+        @apply px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider;
+      }
+      .table-cell {
+        @apply px-6 py-4 whitespace-nowrap text-sm text-gray-900;
+      }
+      .nav-link {
+        @apply flex items-center px-4 py-2 text-gray-600 rounded-md hover:bg-gray-100 transition-all-300;
+      }
+      .nav-link.active {
+        @apply bg-primary text-white hover:bg-blue-600;
+      }
+      .rating-level {
+        @apply flex items-center justify-center px-3 py-2 rounded-md text-white font-medium cursor-pointer transition-all-300;
+      }
+      .rating-level.disabled {
+        @apply opacity-50 cursor-not-allowed;
+      }
+      .toast {
+        @apply fixed top-4 right-4 px-6 py-3 rounded-md shadow-lg z-50 transform transition-all duration-300 translate-x-full opacity-0;
+      }
+      .toast.show {
+        @apply translate-x-0 opacity-100;
+      }
+      .toast-success {
+        @apply bg-success text-white;
+      }
+      .toast-error {
+        @apply bg-danger text-white;
+      }
+      .toast-info {
+        @apply bg-info text-white;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- 页面容器 -->
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- 登录页面 -->
+    <div id="login-page" class="min-h-screen flex items-center justify-center p-4">
+      <div class="w-full max-w-md">
+        <div class="text-center mb-8">
+          <h1 class="text-3xl font-bold text-gray-900 mb-2">测评小程序</h1>
+          <p class="text-gray-600">管理员登录</p>
+        </div>
+        <div class="card">
+          <form id="login-form" class="space-y-6">
+            <div>
+              <label for="username" class="label">用户名</label>
+              <input type="text" id="username" name="username" class="input" placeholder="请输入用户名" required>
+            </div>
+            <div>
+              <label for="password" class="label">密码</label>
+              <input type="password" id="password" name="password" class="input" placeholder="请输入密码" required>
+            </div>
+            <div>
+              <button type="submit" class="w-full btn btn-primary">
+                <i class="fa fa-sign-in mr-2"></i>登录
+              </button>
+            </div>
+          </form>
+        </div>
+        <div class="mt-4 text-center text-sm text-gray-600">
+          <p>默认账号: admin / 密码: admin123</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 测评用户登录页面 -->
+    <div id="assessor-login-page" class="min-h-screen flex items-center justify-center p-4 hidden">
+      <div class="w-full max-w-md">
+        <div class="text-center mb-8">
+          <h1 id="assessment-title" class="text-2xl font-bold text-gray-900 mb-2">测评标题</h1>
+          <p id="assessment-description" class="text-gray-600">测评描述</p>
+        </div>
+        <div class="card">
+          <form id="assessor-login-form" class="space-y-6">
+            <div>
+              <label for="access-password" class="label">访问密码</label>
+              <input type="password" id="access-password" name="access-password" class="input" placeholder="请输入访问密码" required>
+            </div>
+            <div>
+              <button type="submit" class="w-full btn btn-primary">
+                <i class="fa fa-sign-in mr-2"></i>进入测评
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 管理员主界面 -->
+    <div id="admin-page" class="min-h-screen flex flex-col hidden">
+      <!-- 顶部导航栏 -->
+      <header class="bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex justify-between h-16">
+            <div class="flex items-center">
+              <h1 class="text-xl font-bold text-gray-900">测评小程序</h1>
+            </div>
+            <div class="flex items-center space-x-4">
+              <button id="settings-btn" class="btn btn-outline">
+                <i class="fa fa-cog mr-2"></i>设置
+              </button>
+              <button id="logout-btn" class="btn btn-outline">
+                <i class="fa fa-sign-out mr-2"></i>退出
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 主内容区 -->
+      <div class="flex-1 flex">
+        <!-- 侧边导航 -->
+        <nav class="bg-white w-64 shadow-sm">
+          <div class="h-full flex flex-col py-4">
+            <div class="px-4 mb-6">
+              <h2 id="nav-assessment-title" class="text-lg font-medium text-gray-900 truncate">测评标题</h2>
+            </div>
+            <div class="space-y-2 px-2">
+              <a href="#" class="nav-link active" data-page="dashboard">
+                <i class="fa fa-dashboard w-5 h-5 mr-3"></i>
+                <span>仪表盘</span>
+              </a>
+              <a href="#" class="nav-link" data-page="subjects">
+                <i class="fa fa-users w-5 h-5 mr-3"></i>
+                <span>被测评者管理</span>
+              </a>
+              <a href="#" class="nav-link" data-page="settings">
+                <i class="fa fa-sliders w-5 h-5 mr-3"></i>
+                <span>测评规则设置</span>
+              </a>
+              <a href="#" class="nav-link" data-page="results">
+                <i class="fa fa-bar-chart w-5 h-5 mr-3"></i>
+                <span>结果统计</span>
+              </a>
+              <a href="#" class="nav-link" data-page="share">
+                <i class="fa fa-share-alt w-5 h-5 mr-3"></i>
+                <span>分享链接</span>
+              </a>
+            </div>
+          </div>
+        </nav>
+
+        <!-- 内容区域 -->
+        <main class="flex-1 overflow-y-auto p-6">
+          <!-- 仪表盘页面 -->
+          <div id="dashboard-page" class="space-y-6">
+            <div class="flex justify-between items-center">
+              <h2 class="text-2xl font-bold text-gray-900">仪表盘</h2>
+              <div>
+                <span id="assessment-status" class="badge badge-success">进行中</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <!-- 统计卡片 -->
+              <div class="card">
+                <h3 class="text-sm font-medium text-gray-500 mb-2">被测评者总数</h3>
+                <div class="flex items-end">
+                  <p id="total-subjects" class="text-2xl font-bold text-gray-900">0</p>
+                </div>
+              </div>
+              <div class="card">
+                <h3 class="text-sm font-medium text-gray-500 mb-2">已完成测评人数</h3>
+                <div class="flex items-end">
+                  <p id="completed-assessments" class="text-2xl font-bold text-gray-900">0</p>
+                  <span id="completion-rate" class="ml-2 text-sm text-gray-500">0%</span>
+                </div>
+              </div>
+              <div class="card">
+                <h3 class="text-sm font-medium text-gray-500 mb-2">参与测评人数</h3>
+                <div class="flex items-end">
+                  <p id="participant-count" class="text-2xl font-bold text-gray-900">0</p>
+                </div>
+              </div>
+              <div class="card">
+                <h3 class="text-sm font-medium text-gray-500 mb-2">剩余时间</h3>
+                <div class="flex items-end">
+                  <p id="remaining-time" class="text-2xl font-bold text-gray-900">0天</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- 等级分布图表 -->
+              <div class="card">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">等级分布</h3>
+                <div class="h-64">
+                  <canvas id="rating-distribution-chart"></canvas>
+                </div>
+              </div>
+              <!-- 最近测评记录 -->
+              <div class="card">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">最近测评记录</h3>
+                <div class="overflow-x-auto">
+                  <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                      <tr>
+                        <th scope="col" class="table-header">被测评者</th>
+                        <th scope="col" class="table-header">评价等级</th>
+                        <th scope="col" class="table-header">时间</th>
+                      </tr>
+                    </thead>
+                    <tbody id="recent-records" class="bg-white divide-y divide-gray-200">
+                      <!-- 最近记录将通过JS动态填充 -->
+                      <tr>
+                        <td colspan="3" class="table-cell text-center text-gray-500">暂无记录</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 被测评者管理页面 -->
+          <div id="subjects-page" class="space-y-6 hidden">
+            <div class="flex justify-between items-center">
+              <h2 class="text-2xl font-bold text-gray-900">被测评者管理</h2>
+              <div class="flex space-x-3">
+                <button id="import-subjects-btn" class="btn btn-outline">
+                  <i class="fa fa-upload mr-2"></i>导入
+                </button>
+                <button id="add-subject-btn" class="btn btn-primary">
+                  <i class="fa fa-plus mr-2"></i>添加
+                </button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
+                <div class="flex items-center mb-4 md:mb-0">
+                  <div class="relative">
+                    <input type="text" id="subject-search" class="input pl-10" placeholder="搜索被测评者...">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                      <i class="fa fa-search text-gray-400"></i>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center space-x-2">
+                  <span class="text-sm text-gray-500">显示:</span>
+                  <select id="subjects-per-page" class="input py-1">
+                    <option value="10">10条</option>
+                    <option value="20">20条</option>
+                    <option value="50">50条</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                  <thead class="bg-gray-50">
+                    <tr>
+                      <th scope="col" class="table-header">姓名</th>
+                      <th scope="col" class="table-header">评价数量</th>
+                      <th scope="col" class="table-header">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="subjects-table-body" class="bg-white divide-y divide-gray-200">
+                    <!-- 被测评者列表将通过JS动态填充 -->
+                    <tr>
+                      <td colspan="3" class="table-cell text-center text-gray-500">暂无被测评者数据</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div id="subjects-pagination" class="flex items-center justify-between mt-4">
+                <div class="text-sm text-gray-700">
+                  显示 <span id="subjects-range-start">1</span> 到 <span id="subjects-range-end">10</span> 条，共 <span id="subjects-total">0</span> 条
+                </div>
+                <div class="flex space-x-2">
+                  <button id="prev-page-btn" class="btn btn-outline" disabled>
+                    <i class="fa fa-chevron-left"></i>
+                  </button>
+                  <button id="next-page-btn" class="btn btn-outline" disabled>
+                    <i class="fa fa-chevron-right"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 测评规则设置页面 -->
+          <div id="settings-page" class="space-y-6 hidden">
+            <div class="flex justify-between items-center">
+              <h2 class="text-2xl font-bold text-gray-900">测评规则设置</h2>
+              <button id="save-settings-btn" class="btn btn-primary">
+                <i class="fa fa-save mr-2"></i>保存设置
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <!-- 基本信息设置 -->
+              <div class="card">
+                <h3 class="text-lg font-medium text-gray-900 mb-4">基本信息</h3>
+                <form id="basic-settings-form" class="space-y-4">
+                  <div>
+                    <label for="settings-title" class="label">测评标题</label>
+                    <input type="text" id="settings-title" class="input" placeholder="请输入测评标题" required>
+                  </div>
+                  <div>
+                    <label for="settings-description" class="label">测评描述</label>
+                    <textarea id="settings-description" rows="3" class="input" placeholder="请输入测评描述"></textarea>
+                  </div>
+                  <div>
+                    <label for="settings-password" class="label">访问密码</label>
+                    <input type="password" id="settings-password" class="input" placeholder="请输入访问密码" required>
+                  </div>
+                  <div>
+                    <label for="settings-expire-time" class="label">截止时间</label>
+                    <input type="datetime-local" id="settings-expire-time" class="input" required>
+                  </div>
+                </form>
+              </div>
+
+              <!-- 等级设置 -->
+              <div class="card">
+                <div class="flex justify-between items-center mb-4">
+                  <h3 class="text-lg font-medium text-gray-900">评价等级设置</h3>
+                  <button id="add-level-btn" class="btn btn-outline">
+                    <i class="fa fa-plus mr-1"></i>添加等级
+                  </button>
+                </div>
+                <div id="rating-levels-container" class="space-y-4">
+                  <!-- 等级设置将通过JS动态填充 -->
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 结果统计页面 -->
+          <div id="results-page" class="space-y-6 hidden">
+            <div class="flex justify-between items-center">
+              <h2 class="text-2xl font-bold text-gray-900">结果统计</h2>
+              <button id="export-results-btn" class="btn btn-outline">
+                <i class="fa fa-download mr-2"></i>导出结果
+              </button>
+            </div>
+
+            <!-- 总体统计 -->
+            <div class="card">
+              <h3 class="text-lg font-medium text-gray-900 mb-4">总体统计</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-gray-50 p-4 rounded-lg">
+                  <p class="text-sm font-medium text-gray-500">总评价数</p>
+                  <p id="total-ratings" class="text-2xl font-bold text-gray-900">0</p>
+                </div>
+                <div class="bg-gray-50 p-4 rounded-lg">
+                  <p class="text-sm font-medium text-gray-500">平均评价数/人</p>
+                  <p id="avg-ratings-per-subject" class="text-2xl font-bold text-gray-900">0</p>
+                </div>
+                <div class="bg-gray-50 p-4 rounded-lg">
+                  <p class="text-sm font-medium text-gray-500">最高评价等级</p>
+                  <p id="highest-rating-level" class="text-2xl font-bold text-gray-900">-</p>
+                </div>
+                <div class="bg-gray-50 p-4 rounded-lg">
+                  <p class="text-sm font-medium text-gray-500">最低评价等级</p>
+                  <p id="lowest-rating-level" class="text-2xl font-bold text-gray-900">-</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- 等级分布图表 -->
+            <div class="card">
+              <h3 class="text-lg font-medium text-gray-900 mb-4">等级分布</h3>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="h-80">
+                  <canvas id="overall-rating-chart"></canvas>
+                </div>
+                <div class="h-80">
+                  <canvas id="rating-comparison-chart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- 被测评者详细统计 -->
+            <div class="card">
+              <h3 class="text-lg font-medium text-gray-900 mb-4">被测评者详细统计</h3>
+              <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                  <thead class="bg-gray-50">
+                    <tr>
+                      <th scope="col" class="table-header">姓名</th>
+                      <th scope="col" class="table-header">评价数量</th>
+                      <th scope="col" class="table-header">操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="subjects-stats-table" class="bg-white divide-y divide-gray-200">
+                    <!-- 被测评者统计将通过JS动态填充 -->
+                    <tr>
+                      <td colspan="3" class="table-cell text-center text-gray-500">暂无统计数据</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分享链接页面 -->
+          <div id="share-page" class="space-y-6 hidden">
+            <div class="flex justify-between items-center">
+              <h2 class="text-2xl font-bold text-gray-900">分享链接</h2>
+              <button id="copy-link-btn" class="btn btn-primary">
+                <i class="fa fa-copy mr-2"></i>复制链接
+              </button>
+            </div>
+
+            <div class="card">
+              <div class="text-center mb-6">
+                <h3 class="text-lg font-medium text-gray-900 mb-2">测评访问信息</h3>
+                <p class="text-gray-600">将以下链接和密码分享给参与测评的同事</p>
+              </div>
+
+              <div class="max-w-md mx-auto space-y-6">
+                <div>
+                  <label class="label">访问链接</label>
+                  <div class="flex">
+                    <input type="text" id="share-link" class="input flex-1" readonly>
+                    <button id="copy-link-btn-2" class="btn btn-outline ml-2">
+                      <i class="fa fa-copy"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="label">访问密码</label>
+                  <div class="flex">
+                    <input type="text" id="share-password" class="input flex-1" readonly>
+                    <button id="copy-password-btn" class="btn btn-outline ml-2">
+                      <i class="fa fa-copy"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="label">二维码</label>
+                  <div id="qrcode-container" class="flex justify-center p-4 bg-white border border-gray-200 rounded-md">
+                    <!-- 二维码将通过JS动态生成 -->
+                    <div class="text-gray-500">二维码生成中...</div>
+                  </div>
+                </div>
+
+                <div class="bg-blue-50 p-4 rounded-md">
+                  <h4 class="font-medium text-blue-800 mb-2">使用说明</h4>
+                  <ol class="list-decimal list-inside text-sm text-blue-700 space-y-1">
+                    <li>复制上方链接和密码</li>
+                    <li>通过微信发送给参与测评的同事</li>
+                    <li>同事打开链接，输入密码即可参与测评</li>
+                    <li>测评完成后，可在"结果统计"页面查看统计数据</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- 测评用户主界面 -->
+    <div id="assessor-page" class="min-h-screen flex flex-col hidden">
+      <!-- 顶部导航栏 -->
+      <header class="bg-white shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex justify-between h-16 items-center">
+            <h1 id="assessor-title" class="text-lg font-bold text-gray-900 truncate">测评标题</h1>
+            <button id="assessor-logout-btn" class="btn btn-outline py-1 px-3 text-sm">
+              <i class="fa fa-sign-out mr-1"></i>退出
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- 主内容区 -->
+      <main class="flex-1 overflow-y-auto p-4">
+        <div class="max-w-4xl mx-auto space-y-6">
+          <!-- 测评说明 -->
+          <div class="bg-blue-50 p-4 rounded-md">
+            <h2 class="font-medium text-blue-800 mb-2">测评说明</h2>
+            <p id="assessor-description" class="text-sm text-blue-700">测评描述</p>
+          </div>
+
+          <!-- 进度条 -->
+          <div class="bg-white p-4 rounded-md shadow-sm">
+            <div class="flex justify-between items-center mb-2">
+              <h3 class="font-medium text-gray-900">测评进度</h3>
+              <span id="progress-text" class="text-sm text-gray-500">0/0</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2.5">
+              <div id="progress-bar" class="bg-primary h-2.5 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 被测评者列表 -->
+          <div id="assessor-subjects-container" class="space-y-4">
+            <!-- 被测评者卡片将通过JS动态填充 -->
+            <div class="text-center text-gray-500 py-8">
+              暂无被测评者数据
+            </div>
+          </div>
+
+          <!-- 提交按钮 -->
+          <div class="flex justify-center mt-8 mb-8">
+            <button id="submit-assessment-btn" class="btn btn-primary px-8 py-3 text-lg" disabled>
+              <i class="fa fa-check-circle mr-2"></i>提交测评
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 测评完成页面 -->
+    <div id="assessment-completed-page" class="min-h-screen flex items-center justify-center p-4 hidden">
+      <div class="max-w-md w-full text-center">
+        <div class="bg-green-100 rounded-full h-24 w-24 flex items-center justify-center mx-auto mb-6">
+          <i class="fa fa-check text-green-500 text-4xl"></i>
+        </div>
+        <h1 class="text-3xl font-bold text-gray-900 mb-4">测评完成</h1>
+        <p class="text-gray-600 mb-8">感谢您完成此次测评！您的评价将作为重要参考。</p>
+        <button id="back-to-login-btn" class="btn btn-primary w-full">
+          返回首页
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模态框 -->
+  <div id="modal-container" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+    <!-- 添加被测评者模态框 -->
+    <div id="add-subject-modal" class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 hidden">
+      <div class="flex justify-between items-center border-b px-6 py-4">
+        <h3 class="text-lg font-medium text-gray-900">添加被测评者</h3>
+        <button class="close-modal text-gray-400 hover:text-gray-500">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <form id="add-subject-form" class="px-6 py-4 space-y-4">
+        <div>
+          <label for="subject-name" class="label">姓名</label>
+          <input type="text" id="subject-name" class="input" placeholder="请输入姓名" required>
+        </div>
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" class="btn btn-outline close-modal">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 编辑被测评者模态框 -->
+    <div id="edit-subject-modal" class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 hidden">
+      <div class="flex justify-between items-center border-b px-6 py-4">
+        <h3 class="text-lg font-medium text-gray-900">编辑被测评者</h3>
+        <button class="close-modal text-gray-400 hover:text-gray-500">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <form id="edit-subject-form" class="px-6 py-4 space-y-4">
+        <input type="hidden" id="edit-subject-id">
+        <div>
+          <label for="edit-subject-name" class="label">姓名</label>
+          <input type="text" id="edit-subject-name" class="input" placeholder="请输入姓名" required>
+        </div>
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" class="btn btn-outline close-modal">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 导入被测评者模态框 -->
+    <div id="import-subjects-modal" class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 hidden">
+      <div class="flex justify-between items-center border-b px-6 py-4">
+        <h3 class="text-lg font-medium text-gray-900">导入被测评者</h3>
+        <button class="close-modal text-gray-400 hover:text-gray-500">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="px-6 py-4">
+        <div class="mb-4">
+          <p class="text-sm text-gray-600 mb-2">请按照以下格式准备CSV文件：</p>
+          <div class="bg-gray-50 p-3 rounded-md text-sm font-mono">
+            姓名<br>
+            张三<br>
+            李四
+          </div>
+        </div>
+        <div class="mb-4">
+          <label for="csv-file" class="label">选择CSV文件</label>
+          <input type="file" id="csv-file" accept=".csv" class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-primary file:text-white hover:file:bg-blue-600">
+        </div>
+        <div id="import-preview" class="mb-4 hidden">
+          <h4 class="text-sm font-medium text-gray-700 mb-2">预览</h4>
+          <div class="overflow-x-auto max-h-60 border border-gray-200 rounded-md">
+            <table id="import-preview-table" class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">姓名</th>
+                </tr>
+              </thead>
+              <tbody id="import-preview-body" class="bg-white divide-y divide-gray-200 text-sm">
+                <!-- 预览内容将通过JS动态填充 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" class="btn btn-outline close-modal">取消</button>
+          <button id="confirm-import-btn" class="btn btn-primary" disabled>导入</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 删除确认模态框 -->
+    <div id="delete-confirm-modal" class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 hidden">
+      <div class="flex justify-between items-center border-b px-6 py-4">
+        <h3 class="text-lg font-medium text-gray-900">确认删除</h3>
+        <button class="close-modal text-gray-400 hover:text-gray-500">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="px-6 py-4">
+        <p class="text-gray-600 mb-4">确定要删除被测评者 "<span id="delete-subject-name" class="font-medium"></span>" 吗？此操作不可恢复。</p>
+        <div class="flex justify-end space-x-3">
+          <button type="button" class="btn btn-outline close-modal">取消</button>
+          <button id="confirm-delete-btn" class="btn btn-danger">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 被测评者详情模态框 -->
+    <div id="subject-details-modal" class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 hidden">
+      <div class="flex justify-between items-center border-b px-6 py-4">
+        <h3 class="text-lg font-medium text-gray-900">被测评者详情</h3>
+        <button class="close-modal text-gray-400 hover:text-gray-500">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="px-6 py-4">
+        <div class="flex items-center mb-6">
+          <div class="h-16 w-16 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-2xl font-bold mr-4">
+            <span id="details-initial">张</span>
+          </div>
+          <div>
+            <h4 id="details-name" class="text-xl font-bold text-gray-900">张三</h4>
+          </div>
+        </div>
+        <div class="mb-6">
+          <h4 class="text-base font-medium text-gray-900 mb-3">评价统计</h4>
+          <div class="h-64">
+            <canvas id="subject-details-chart"></canvas>
+          </div>
+        </div>
+        <div>
+          <h4 class="text-base font-medium text-gray-900 mb-3">评价明细</h4>
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">评价等级</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">数量</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">百分比</th>
+                </tr>
+              </thead>
+              <tbody id="details-ratings-table" class="bg-white divide-y divide-gray-200">
+                <!-- 评价明细将通过JS动态填充 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 添加等级模态框 -->
+    <div id="add-level-modal" class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 hidden">
+      <div class="flex justify-between items-center border-b px-6 py-4">
+        <h3 class="text-lg font-medium text-gray-900">添加评价等级</h3>
+        <button class="close-modal text-gray-400 hover:text-gray-500">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <form id="add-level-form" class="px-6 py-4 space-y-4">
+        <div>
+          <label for="level-name" class="label">等级名称</label>
+          <input type="text" id="level-name" class="input" placeholder="请输入等级名称" required>
+        </div>
+        <div>
+          <label for="level-color" class="label">颜色</label>
+          <input type="color" id="level-color" class="w-full h-10 rounded-md border-0 cursor-pointer" value="#3B82F6">
+        </div>
+        <div>
+          <label for="level-max-count" class="label">人数限额</label>
+          <input type="number" id="level-max-count" class="input" placeholder="请输入人数限额" min="1" required>
+        </div>
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" class="btn btn-outline close-modal">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 编辑等级模态框 -->
+    <div id="edit-level-modal" class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 hidden">
+      <div class="flex justify-between items-center border-b px-6 py-4">
+        <h3 class="text-lg font-medium text-gray-900">编辑评价等级</h3>
+        <button class="close-modal text-gray-400 hover:text-gray-500">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <form id="edit-level-form" class="px-6 py-4 space-y-4">
+        <input type="hidden" id="edit-level-id">
+        <div>
+          <label for="edit-level-name" class="label">等级名称</label>
+          <input type="text" id="edit-level-name" class="input" placeholder="请输入等级名称" required>
+        </div>
+        <div>
+          <label for="edit-level-color" class="label">颜色</label>
+          <input type="color" id="edit-level-color" class="w-full h-10 rounded-md border-0 cursor-pointer">
+        </div>
+        <div>
+          <label for="edit-level-max-count" class="label">人数限额</label>
+          <input type="number" id="edit-level-max-count" class="input" placeholder="请输入人数限额" min="1" required>
+        </div>
+        <div class="flex justify-end space-x-3 pt-4">
+          <button type="button" class="btn btn-outline close-modal">取消</button>
+          <button type="submit" class="btn btn-primary">保存</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- 删除等级确认模态框 -->
+    <div id="delete-level-confirm-modal" class="bg-white rounded-lg shadow-xl w-full max-w-md mx-4 hidden">
+      <div class="flex justify-between items-center border-b px-6 py-4">
+        <h3 class="text-lg font-medium text-gray-900">确认删除</h3>
+        <button class="close-modal text-gray-400 hover:text-gray-500">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>
+      <div class="px-6 py-4">
+        <p class="text-gray-600 mb-4">确定要删除评价等级 "<span id="delete-level-name" class="font-medium"></span>" 吗？此操作将清除相关的评价数据，不可恢复。</p>
+        <div class="flex justify-end space-x-3">
+          <button type="button" class="btn btn-outline close-modal">取消</button>
+          <button id="confirm-delete-level-btn" class="btn btn-danger">删除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="toast">
+    <div class="flex items-center">
+      <i id="toast-icon" class="fa fa-check-circle mr-2"></i>
+      <span id="toast-message">操作成功</span>
+    </div>
+  </div>
+
+  <script>
+    // 全局变量
+    let currentPage = 'login';
+    let currentSubjectPage = 1;
+    let subjectsPerPage = 10;
+    let currentSubjectId = null;
+    let currentLevelId = null;
+    let currentAssessorId = null;
+    let importedSubjects = [];
+    let subjectSearchTerm = '';
+    
+    // 数据模型
+    let adminData = {
+      username: "admin",
+      password: "admin123",
+      sharePassword: "123456",
+      assessmentTitle: "2025年度员工测评",
+      assessmentDescription: "请对以下同事进行客观评价，您的评价将作为年度考核的重要参考。",
+      createdTime: new Date().toISOString(),
+      expireTime: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 默认7天后过期
+    };
+
+    let ratingLevels = [
+      { id: 1, name: "优秀", color: "#10B981", maxCount: 3 },
+      { id: 2, name: "良好", color: "#3B82F6", maxCount: 5 },
+      { id: 3, name: "一般", color: "#F59E0B", maxCount: 8 },
+      { id: 4, name: "较差", color: "#EF4444", maxCount: 2 }
+    ];
+
+    let subjects = [
+      { 
+        id: 1, 
+        name: "张三", 
+        ratings: [
+          { levelId: 1, count: 0 },
+          { levelId: 2, count: 0 },
+          { levelId: 3, count: 0 },
+          { levelId: 4, count: 0 }
+        ]
+      },
+      { 
+        id: 2, 
+        name: "李四", 
+        ratings: [
+          { levelId: 1, count: 0 },
+          { levelId: 2, count: 0 },
+          { levelId: 3, count: 0 },
+          { levelId: 4, count: 0 }
+        ]
+      },
+      { 
+        id: 3, 
+        name: "王五", 
+        ratings: [
+          { levelId: 1, count: 0 },
+          { levelId: 2, count: 0 },
+          { levelId: 3, count: 0 },
+          { levelId: 4, count: 0 }
+        ]
+      }
+    ];
+
+    let assessmentRecords = [];
+    let assessorRatings = {}; // 存储当前测评者的评价
+
+    // 初始化应用
+    document.addEventListener('DOMContentLoaded', function() {
+      // 从localStorage加载数据
+      loadData();
+      
+      // 初始化事件监听
+      initEventListeners();
+      
+      // 检查URL参数，如果是测评模式，直接跳转到测评登录页面
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('mode') === 'assessor') {
+        currentPage = 'assessor-login';
+      }
+      
+      // 初始化页面
+      updatePage();
+    });
+
+    // 从localStorage加载数据
+    function loadData() {
+      const savedAdminData = localStorage.getItem('adminData');
+      const savedRatingLevels = localStorage.getItem('ratingLevels');
+      const savedSubjects = localStorage.getItem('subjects');
+      const savedRecords = localStorage.getItem('assessmentRecords');
+      
+      if (savedAdminData) {
+        adminData = JSON.parse(savedAdminData);
+      }
+      
+      if (savedRatingLevels) {
+        ratingLevels = JSON.parse(savedRatingLevels);
+      }
+      
+      if (savedSubjects) {
+        subjects = JSON.parse(savedSubjects);
+      }
+      
+      if (savedRecords) {
+        assessmentRecords = JSON.parse(savedRecords);
+      }
+    }
+
+    // 保存数据到localStorage
+    function saveData() {
+      localStorage.setItem('adminData', JSON.stringify(adminData));
+      localStorage.setItem('ratingLevels', JSON.stringify(ratingLevels));
+      localStorage.setItem('subjects', JSON.stringify(subjects));
+      localStorage.setItem('assessmentRecords', JSON.stringify(assessmentRecords));
+    }
+
+    // 初始化事件监听
+    function initEventListeners() {
+      // 登录表单提交
+      document.getElementById('login-form').addEventListener('submit', handleLogin);
+      
+      // 测评用户登录表单提交
+      document.getElementById('assessor-login-form').addEventListener('submit', handleAssessorLogin);
+      
+      // 管理员退出
+      document.getElementById('logout-btn').addEventListener('click', handleLogout);
+      
+      // 测评用户退出
+      document.getElementById('assessor-logout-btn').addEventListener('click', handleAssessorLogout);
+      
+      // 返回登录页
+      document.getElementById('back-to-login-btn').addEventListener('click', function() {
+        currentPage = 'login';
+        updatePage();
+      });
+      
+      // 导航链接点击
+      document.querySelectorAll('.nav-link').forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const page = this.getAttribute('data-page');
+          currentPage = page;
+          updatePage();
+          
+          // 更新导航激活状态
+          document.querySelectorAll('.nav-link').forEach(item => {
+            item.classList.remove('active');
+          });
+          this.classList.add('active');
+        });
+      });
+      
+      // 添加被测评者按钮
+      document.getElementById('add-subject-btn').addEventListener('click', function() {
+        showModal('add-subject-modal');
+      });
+      
+      // 添加被测评者表单提交
+      document.getElementById('add-subject-form').addEventListener('submit', handleAddSubject);
+      
+      // 编辑被测评者表单提交
+      document.getElementById('edit-subject-form').addEventListener('submit', handleEditSubject);
+      
+      // 导入被测评者按钮
+      document.getElementById('import-subjects-btn').addEventListener('click', function() {
+        showModal('import-subjects-modal');
+      });
+      
+      // CSV文件选择
+      document.getElementById('csv-file').addEventListener('change', handleCsvFileSelect);
+      
+      // 确认导入按钮
+      document.getElementById('confirm-import-btn').addEventListener('click', handleImportSubjects);
+      
+      // 被测评者搜索
+      document.getElementById('subject-search').addEventListener('input', function() {
+        subjectSearchTerm = this.value.toLowerCase();
+        currentSubjectPage = 1;
+        renderSubjectsTable();
+      });
+      
+      // 每页显示数量变更
+      document.getElementById('subjects-per-page').addEventListener('change', function() {
+        subjectsPerPage = parseInt(this.value);
+        currentSubjectPage = 1;
+        renderSubjectsTable();
+      });
+      
+      // 分页按钮
+      document.getElementById('prev-page-btn').addEventListener('click', function() {
+        if (currentSubjectPage > 1) {
+          currentSubjectPage--;
+          renderSubjectsTable();
+        }
+      });
+      
+      document.getElementById('next-page-btn').addEventListener('click', function() {
+        const filteredSubjects = getFilteredSubjects();
+        const totalPages = Math.ceil(filteredSubjects.length / subjectsPerPage);
+        if (currentSubjectPage < totalPages) {
+          currentSubjectPage++;
+          renderSubjectsTable();
+        }
+      });
+      
+      // 保存设置按钮
+      document.getElementById('save-settings-btn').addEventListener('click', handleSaveSettings);
+      
+      // 添加等级按钮
+      document.getElementById('add-level-btn').addEventListener('click', function() {
+        showModal('add-level-modal');
+      });
+      
+      // 添加等级表单提交
+      document.getElementById('add-level-form').addEventListener('submit', handleAddLevel);
+      
+      // 编辑等级表单提交
+      document.getElementById('edit-level-form').addEventListener('submit', handleEditLevel);
+      
+      // 复制链接按钮
+      document.getElementById('copy-link-btn').addEventListener('click', copyShareLink);
+      document.getElementById('copy-link-btn-2').addEventListener('click', copyShareLink);
+      document.getElementById('copy-password-btn').addEventListener('click', copySharePassword);
+      
+      // 导出结果按钮
+      document.getElementById('export-results-btn').addEventListener('click', exportResults);
+      
+      // 提交测评按钮
+      document.getElementById('submit-assessment-btn').addEventListener('click', submitAssessment);
+      
+      // 关闭模态框
+      document.querySelectorAll('.close-modal').forEach(button => {
+        button.addEventListener('click', function() {
+          hideModal();
+        });
+      });
+      
+      // 点击模态框背景关闭
+      document.getElementById('modal-container').addEventListener('click', function(e) {
+        if (e.target === this) {
+          hideModal();
+        }
+      });
+      
+      // 设置按钮
+      document.getElementById('settings-btn').addEventListener('click', function() {
+        currentPage = 'settings';
+        updatePage();
+        
+        // 更新导航激活状态
+        document.querySelectorAll('.nav-link').forEach(item => {
+          item.classList.remove('active');
+          if (item.getAttribute('data-page') === 'settings') {
+            item.classList.add('active');
+          }
+        });
+      });
+    }
+
+    // 处理登录
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      
+      if (username === adminData.username && password === adminData.password) {
+        currentPage = 'dashboard';
+        updatePage();
+      } else {
+        showToast('error', '用户名或密码错误');
+      }
+    }
+
+    // 处理测评用户登录
+    function handleAssessorLogin(e) {
+      e.preventDefault();
+      const password = document.getElementById('access-password').value;
+      
+      if (password === adminData.sharePassword) {
+        // 检查测评是否已过期
+        const now = new Date();
+        const expireTime = new Date(adminData.expireTime);
+        
+        if (now > expireTime) {
+          showToast('error', '测评已结束');
+          return;
+        }
+        
+        // 生成匿名用户ID
+        currentAssessorId = 'assessor_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        
+        // 初始化测评者评价对象
+        assessorRatings = {};
+        subjects.forEach(subject => {
+          assessorRatings[subject.id] = null;
+        });
+        
+        currentPage = 'assessor';
+        updatePage();
+      } else {
+        showToast('error', '访问密码错误');
+      }
+    }
+
+    // 处理管理员退出
+    function handleLogout() {
+      currentPage = 'login';
+      updatePage();
+    }
+
+    // 处理测评用户退出
+    function handleAssessorLogout() {
+      currentPage = 'assessor-login';
+      currentAssessorId = null;
+      assessorRatings = {};
+      updatePage();
+    }
+
+    // 处理添加被测评者
+    function handleAddSubject(e) {
+      e.preventDefault();
+      const name = document.getElementById('subject-name').value;
+      
+      // 生成新ID
+      const newId = subjects.length > 0 ? Math.max(...subjects.map(s => s.id)) + 1 : 1;
+      
+      // 创建新被测评者
+      const newSubject = {
+        id: newId,
+        name: name,
+        ratings: ratingLevels.map(level => ({
+          levelId: level.id,
+          count: 0
+        }))
+      };
+      
+      // 添加到数组
+      subjects.push(newSubject);
+      
+      // 保存数据
+      saveData();
+      
+      // 更新表格
+      renderSubjectsTable();
+      
+      // 关闭模态框
+      hideModal();
+      
+      // 重置表单
+      document.getElementById('add-subject-form').reset();
+      
+      // 显示提示
+      showToast('success', '被测评者添加成功');
+    }
+
+    // 处理编辑被测评者
+    function handleEditSubject(e) {
+      e.preventDefault();
+      const id = parseInt(document.getElementById('edit-subject-id').value);
+      const name = document.getElementById('edit-subject-name').value;
+      
+      // 查找被测评者
+      const subjectIndex = subjects.findIndex(s => s.id === id);
+      
+      if (subjectIndex !== -1) {
+        // 更新信息
+        subjects[subjectIndex].name = name;
+        
+        // 保存数据
+        saveData();
+        
+        // 更新表格
+        renderSubjectsTable();
+        
+        // 关闭模态框
+        hideModal();
+        
+        // 显示提示
+        showToast('success', '被测评者信息更新成功');
+      }
+    }
+
+    // 处理CSV文件选择
+    function handleCsvFileSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const csvText = e.target.result;
+        const rows = csvText.split('\n');
+        
+        // 解析CSV
+        importedSubjects = [];
+        
+        for (let i = 1; i < rows.length; i++) { // 跳过标题行
+          const row = rows[i].trim();
+          if (!row) continue;
+          
+          importedSubjects.push({
+            name: row.trim()
+          });
+        }
+        
+        if (importedSubjects.length === 0) {
+          showToast('error', '未找到有效的被测评者数据');
+          return;
+        }
+        
+        // 显示预览
+        const previewContainer = document.getElementById('import-preview');
+        const previewBody = document.getElementById('import-preview-body');
+        const confirmImportBtn = document.getElementById('confirm-import-btn');
+        
+        previewBody.innerHTML = '';
+        
+        importedSubjects.forEach(subject => {
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="px-3 py-2 whitespace-nowrap">${subject.name}</td>
+          `;
+          previewBody.appendChild(row);
+        });
+        
+        previewContainer.classList.remove('hidden');
+        confirmImportBtn.disabled = false;
+      };
+      
+      reader.readAsText(file);
+    }
+
+    // 处理导入被测评者
+    function handleImportSubjects() {
+      if (importedSubjects.length === 0) return;
+      
+      // 生成新ID
+      const newId = subjects.length > 0 ? Math.max(...subjects.map(s => s.id)) + 1 : 1;
+      
+      // 添加新被测评者
+      importedSubjects.forEach((subject, index) => {
+        subjects.push({
+          id: newId + index,
+          name: subject.name,
+          ratings: ratingLevels.map(level => ({
+            levelId: level.id,
+            count: 0
+          }))
+        });
+      });
+      
+      // 保存数据
+      saveData();
+      
+      // 更新表格
+      renderSubjectsTable();
+      
+      // 关闭模态框
+      hideModal();
+      
+      // 重置文件输入
+      document.getElementById('csv-file').value = '';
+      
+      // 清空导入数据
+      importedSubjects = [];
+      
+      // 显示提示
+      showToast('success', `成功导入 ${importedSubjects.length} 名被测评者`);
+    }
+
+    // 处理保存设置
+    function handleSaveSettings() {
+      const title = document.getElementById('settings-title').value;
+      const description = document.getElementById('settings-description').value;
+      const password = document.getElementById('settings-password').value;
+      const expireTime = document.getElementById('settings-expire-time').value;
+      
+      // 更新管理员数据
+      adminData.assessmentTitle = title;
+      adminData.assessmentDescription = description;
+      adminData.sharePassword = password;
+      adminData.expireTime = new Date(expireTime).toISOString();
+      
+      // 保存数据
+      saveData();
+      
+      // 更新页面标题
+      document.getElementById('nav-assessment-title').textContent = title;
+      
+      // 显示提示
+      showToast('success', '设置保存成功');
+    }
+
+    // 处理添加等级
+    function handleAddLevel(e) {
+      e.preventDefault();
+      const name = document.getElementById('level-name').value;
+      const color = document.getElementById('level-color').value;
+      const maxCount = parseInt(document.getElementById('level-max-count').value);
+      
+      // 生成新ID
+      const newId = ratingLevels.length > 0 ? Math.max(...ratingLevels.map(l => l.id)) + 1 : 1;
+      
+      // 创建新等级
+      const newLevel = {
+        id: newId,
+        name: name,
+        color: color,
+        maxCount: maxCount
+      };
+      
+      // 添加到数组
+      ratingLevels.push(newLevel);
+      
+      // 更新被测评者的评分数组
+      subjects.forEach(subject => {
+        subject.ratings.push({
+          levelId: newId,
+          count: 0
+        });
+      });
+      
+      // 保存数据
+      saveData();
+      
+      // 更新等级设置页面
+      renderRatingLevels();
+      
+      // 关闭模态框
+      hideModal();
+      
+      // 重置表单
+      document.getElementById('add-level-form').reset();
+      
+      // 显示提示
+      showToast('success', '评价等级添加成功');
+    }
+
+    // 处理编辑等级
+    function handleEditLevel(e) {
+      e.preventDefault();
+      const id = parseInt(document.getElementById('edit-level-id').value);
+      const name = document.getElementById('edit-level-name').value;
+      const color = document.getElementById('edit-level-color').value;
+      const maxCount = parseInt(document.getElementById('edit-level-max-count').value);
+      
+      // 查找等级
+      const levelIndex = ratingLevels.findIndex(l => l.id === id);
+      
+      if (levelIndex !== -1) {
+        // 更新信息
+        ratingLevels[levelIndex].name = name;
+        ratingLevels[levelIndex].color = color;
+        ratingLevels[levelIndex].maxCount = maxCount;
+        
+        // 保存数据
+        saveData();
+        
+        // 更新等级设置页面
+        renderRatingLevels();
+        
+        // 关闭模态框
+        hideModal();
+        
+        // 显示提示
+        showToast('success', '评价等级更新成功');
+      }
+    }
+
+    // 处理删除等级
+    function handleDeleteLevel(id) {
+      // 查找等级
+      const levelIndex = ratingLevels.findIndex(l => l.id === id);
+      
+      if (levelIndex !== -1) {
+        const levelName = ratingLevels[levelIndex].name;
+        
+        // 更新被测评者的评分数组
+        subjects.forEach(subject => {
+          const ratingIndex = subject.ratings.findIndex(r => r.levelId === id);
+          if (ratingIndex !== -1) {
+            subject.ratings.splice(ratingIndex, 1);
+          }
+        });
+        
+        // 更新测评记录
+        assessmentRecords = assessmentRecords.filter(record => record.levelId !== id);
+        
+        // 从数组中删除
+        ratingLevels.splice(levelIndex, 1);
+        
+        // 保存数据
+        saveData();
+        
+        // 更新等级设置页面
+        renderRatingLevels();
+        
+        // 关闭模态框
+        hideModal();
+        
+        // 显示提示
+        showToast('success', `评价等级 "${levelName}" 删除成功`);
+      }
+    }
+
+    // 处理删除被测评者
+    function handleDeleteSubject(id) {
+      // 查找被测评者
+      const subjectIndex = subjects.findIndex(s => s.id === id);
+      
+      if (subjectIndex !== -1) {
+        const subjectName = subjects[subjectIndex].name;
+        
+        // 更新测评记录
+        assessmentRecords = assessmentRecords.filter(record => record.subjectId !== id);
+        
+        // 从数组中删除
+        subjects.splice(subjectIndex, 1);
+        
+        // 保存数据
+        saveData();
+        
+        // 更新表格
+        renderSubjectsTable();
+        
+        // 关闭模态框
+        hideModal();
+        
+        // 显示提示
+        showToast('success', `被测评者 "${subjectName}" 删除成功`);
+      }
+    }
+
+    // 处理提交测评
+    function submitAssessment() {
+      // 检查是否所有被测评者都已评价
+      const unratedSubjects = Object.keys(assessorRatings).filter(id => assessorRatings[id] === null);
+      
+      if (unratedSubjects.length > 0) {
+        showToast('error', `还有 ${unratedSubjects.length} 名被测评者未评价`);
+        return;
+      }
+      
+      // 检查等级限额
+      const levelCounts = {};
+      ratingLevels.forEach(level => {
+        levelCounts[level.id] = 0;
+      });
+      
+      // 统计各等级评价数量
+      Object.values(assessorRatings).forEach(levelId => {
+        if (levelId !== null) {
+          levelCounts[levelId]++;
+        }
+      });
+      
+      // 检查是否超过限额
+      for (const level of ratingLevels) {
+        if (levelCounts[level.id] > level.maxCount) {
+          showToast('error', `"${level.name}" 等级超过人数限额（${level.maxCount}人）`);
+          return;
+        }
+      }
+      
+      // 保存评价记录
+      const now = new Date().toISOString();
+      
+      Object.entries(assessorRatings).forEach(([subjectId, levelId]) => {
+        if (levelId !== null) {
+          // 创建新记录
+          const newRecord = {
+            id: 'record_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+            subjectId: parseInt(subjectId),
+            levelId: levelId,
+            assessorId: currentAssessorId,
+            timestamp: now
+          };
+          
+          // 添加到记录数组
+          assessmentRecords.push(newRecord);
+          
+          // 更新被测评者的评分统计
+          const subject = subjects.find(s => s.id === parseInt(subjectId));
+          if (subject) {
+            const rating = subject.ratings.find(r => r.levelId === levelId);
+            if (rating) {
+              rating.count++;
+            }
+          }
+        }
+      });
+      
+      // 保存数据
+      saveData();
+      
+      // 跳转到完成页面
+      currentPage = 'assessment-completed';
+      updatePage();
+    }
+
+    // 处理复制分享链接
+    function copyShareLink() {
+      const shareLink = document.getElementById('share-link');
+      shareLink.select();
+      document.execCommand('copy');
+      showToast('success', '链接已复制到剪贴板');
+    }
+
+    // 处理复制分享密码
+    function copySharePassword() {
+      const sharePassword = document.getElementById('share-password');
+      sharePassword.select();
+      document.execCommand('copy');
+      showToast('success', '密码已复制到剪贴板');
+    }
+
+    // 处理导出结果
+    function exportResults() {
+      // 创建CSV内容
+      let csvContent = "姓名,部门,职位,评价总数";
+      
+      // 添加等级列
+      ratingLevels.forEach(level => {
+        csvContent += `,${level.name}`;
+      });
+      
+      csvContent += "\n";
+      
+      // 添加被测评者数据
+      subjects.forEach(subject => {
+        const totalRatings = subject.ratings.reduce((sum, r) => sum + r.count, 0);
+        
+        csvContent += `${subject.name},${subject.department},${subject.position},${totalRatings}`;
+        
+        // 添加各等级数量
+        subject.ratings.forEach(rating => {
+          csvContent += `,${rating.count}`;
+        });
+        
+        csvContent += "\n";
+      });
+      
+      // 创建Blob对象
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      
+      // 创建下载链接
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      
+      link.setAttribute('href', url);
+      link.setAttribute('download', `测评结果_${new Date().toISOString().split('T')[0]}.csv`);
+      link.style.visibility = 'hidden';
+      
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      showToast('success', '结果导出成功');
+    }
+
+    // 获取过滤后的被测评者列表
+    function getFilteredSubjects() {
+      if (!subjectSearchTerm) {
+        return subjects;
+      }
+      
+      return subjects.filter(subject => 
+        subject.name.toLowerCase().includes(subjectSearchTerm) ||
+        subject.department.toLowerCase().includes(subjectSearchTerm) ||
+        subject.position.toLowerCase().includes(subjectSearchTerm)
+      );
+    }
+
+    // 渲染被测评者表格
+    function renderSubjectsTable() {
+      const filteredSubjects = getFilteredSubjects();
+      const startIndex = (currentSubjectPage - 1) * subjectsPerPage;
+      const endIndex = startIndex + subjectsPerPage;
+      const paginatedSubjects = filteredSubjects.slice(startIndex, endIndex);
+      
+      const tableBody = document.getElementById('subjects-table-body');
+      tableBody.innerHTML = '';
+      
+      if (paginatedSubjects.length === 0) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td colspan="5" class="table-cell text-center text-gray-500">暂无被测评者数据</td>
+        `;
+        tableBody.appendChild(row);
+      } else {
+        paginatedSubjects.forEach(subject => {
+          const totalRatings = subject.ratings.reduce((sum, r) => sum + r.count, 0);
+          
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="table-cell">${subject.name}</td>
+            <td class="table-cell">${totalRatings}</td>
+            <td class="table-cell">
+              <div class="flex space-x-2">
+                <button class="text-blue-600 hover:text-blue-800" onclick="showSubjectDetails(${subject.id})">
+                  <i class="fa fa-eye"></i>
+                </button>
+                <button class="text-green-600 hover:text-green-800" onclick="showEditSubjectModal(${subject.id})">
+                  <i class="fa fa-pencil"></i>
+                </button>
+                <button class="text-red-600 hover:text-red-800" onclick="showDeleteSubjectModal(${subject.id})">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          `;
+          tableBody.appendChild(row);
+        });
+      }
+      
+      // 更新分页信息
+      const totalPages = Math.ceil(filteredSubjects.length / subjectsPerPage);
+      document.getElementById('subjects-range-start').textContent = filteredSubjects.length > 0 ? startIndex + 1 : 0;
+      document.getElementById('subjects-range-end').textContent = Math.min(endIndex, filteredSubjects.length);
+      document.getElementById('subjects-total').textContent = filteredSubjects.length;
+      
+      // 更新分页按钮状态
+      document.getElementById('prev-page-btn').disabled = currentSubjectPage === 1;
+      document.getElementById('next-page-btn').disabled = currentSubjectPage === totalPages || totalPages === 0;
+    }
+
+    // 渲染等级设置
+    function renderRatingLevels() {
+      const container = document.getElementById('rating-levels-container');
+      container.innerHTML = '';
+      
+      if (ratingLevels.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-gray-500 py-8">
+            暂无评价等级，请添加
+          </div>
+        `;
+        return;
+      }
+      
+      ratingLevels.forEach(level => {
+        // 计算当前等级已使用数量
+        const currentCount = subjects.reduce((sum, subject) => {
+          const rating = subject.ratings.find(r => r.levelId === level.id);
+          return sum + (rating ? rating.count : 0);
+        }, 0);
+        
+        const levelItem = document.createElement('div');
+        levelItem.className = 'bg-white border border-gray-200 rounded-md p-4';
+        levelItem.innerHTML = `
+          <div class="flex justify-between items-center">
+            <div class="flex items-center">
+              <div class="w-4 h-4 rounded-full mr-3" style="background-color: ${level.color}"></div>
+              <span class="font-medium">${level.name}</span>
+            </div>
+            <div class="flex space-x-2">
+              <button class="text-blue-600 hover:text-blue-800" onclick="showEditLevelModal(${level.id})">
+                <i class="fa fa-pencil"></i>
+              </button>
+              <button class="text-red-600 hover:text-red-800" onclick="showDeleteLevelModal(${level.id})">
+                <i class="fa fa-trash"></i>
+              </button>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex justify-between text-sm text-gray-600 mb-1">
+              <span>人数限额</span>
+              <span>${currentCount}/${level.maxCount}</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2">
+              <div class="h-2 rounded-full" style="width: ${(currentCount / level.maxCount) * 100}%; background-color: ${level.color}"></div>
+            </div>
+          </div>
+        `;
+        container.appendChild(levelItem);
+      });
+    }
+
+    // 渲染测评用户界面
+    function renderAssessorPage() {
+      // 更新标题和描述
+      document.getElementById('assessor-title').textContent = adminData.assessmentTitle;
+      document.getElementById('assessor-description').textContent = adminData.assessmentDescription;
+      
+      // 更新进度
+      const totalSubjects = subjects.length;
+      const ratedSubjects = Object.values(assessorRatings).filter(r => r !== null).length;
+      const progressPercentage = totalSubjects > 0 ? (ratedSubjects / totalSubjects) * 100 : 0;
+      
+      document.getElementById('progress-text').textContent = `${ratedSubjects}/${totalSubjects}`;
+      document.getElementById('progress-bar').style.width = `${progressPercentage}%`;
+      
+      // 启用或禁用提交按钮
+      document.getElementById('submit-assessment-btn').disabled = ratedSubjects < totalSubjects;
+      
+      // 渲染被测评者列表
+      const container = document.getElementById('assessor-subjects-container');
+      container.innerHTML = '';
+      
+      if (subjects.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-gray-500 py-8">
+            暂无被测评者数据
+          </div>
+        `;
+        return;
+      }
+      
+      subjects.forEach(subject => {
+        // 获取当前被测评者的评价等级
+        const selectedLevelId = assessorRatings[subject.id];
+        
+        // 创建被测评者卡片
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-lg shadow-sm p-4';
+        
+        // 计算等级限额使用情况
+        const levelCounts = {};
+        ratingLevels.forEach(level => {
+          levelCounts[level.id] = 0;
+        });
+        
+        // 统计各等级已使用数量（不包括当前用户的评价）
+        assessmentRecords.forEach(record => {
+          if (record.levelId && record.assessorId !== currentAssessorId) {
+            levelCounts[record.levelId]++;
+          }
+        });
+        
+        // 如果当前用户已经评价了该被测评者，也要计入统计
+        if (selectedLevelId !== null) {
+          levelCounts[selectedLevelId]++;
+        }
+        
+        card.innerHTML = `
+          <div class="flex items-center mb-4">
+            <div class="h-12 w-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-xl font-bold mr-3">
+              ${subject.name.charAt(0)}
+            </div>
+            <div>
+              <h3 class="font-medium text-gray-900">${subject.name}</h3>
+              <p class="text-sm text-gray-600"></p>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <p class="text-sm font-medium text-gray-700 mb-2">请选择评价等级：</p>
+            <div class="grid grid-cols-2 gap-2">
+              ${ratingLevels.map(level => {
+                const isDisabled = levelCounts[level.id] >= level.maxCount && selectedLevelId !== level.id;
+                const isSelected = selectedLevelId === level.id;
+                
+                return `
+                  <div class="rating-level ${isDisabled ? 'disabled' : ''} ${isSelected ? 'ring-2 ring-offset-2 ring-blue-500' : ''}" 
+                       style="background-color: ${level.color}"
+                       onclick="${isDisabled ? '' : `selectRating(${subject.id}, ${level.id})`}">
+                    <span>${level.name}</span>
+                    ${isDisabled ? '<span class="ml-1 text-xs">(已达上限)</span>' : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // 选择评价等级
+    function selectRating(subjectId, levelId) {
+      assessorRatings[subjectId] = levelId;
+      renderAssessorPage();
+    }
+
+    // 显示被测评者详情
+    function showSubjectDetails(id) {
+      const subject = subjects.find(s => s.id === id);
+      if (!subject) return;
+      
+      // 更新详情模态框
+      document.getElementById('details-initial').textContent = subject.name.charAt(0);
+      document.getElementById('details-name').textContent = subject.name;
+      
+      // 更新评价明细表格
+      const ratingsTable = document.getElementById('details-ratings-table');
+      ratingsTable.innerHTML = '';
+      
+      const totalRatings = subject.ratings.reduce((sum, r) => sum + r.count, 0);
+      
+      subject.ratings.forEach(rating => {
+        const level = ratingLevels.find(l => l.id === rating.levelId);
+        if (!level) return;
+        
+        const percentage = totalRatings > 0 ? ((rating.count / totalRatings) * 100).toFixed(1) : 0;
+        
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td class="px-6 py-4 whitespace-nowrap">
+            <div class="flex items-center">
+              <div class="w-3 h-3 rounded-full mr-2" style="background-color: ${level.color}"></div>
+              <span>${level.name}</span>
+            </div>
+          </td>
+          <td class="px-6 py-4 whitespace-nowrap">${rating.count}</td>
+          <td class="px-6 py-4 whitespace-nowrap">${percentage}%</td>
+        `;
+        ratingsTable.appendChild(row);
+      });
+      
+      // 创建图表
+      setTimeout(() => {
+        const ctx = document.getElementById('subject-details-chart').getContext('2d');
+        
+        // 销毁旧图表
+        if (window.subjectDetailsChart) {
+          window.subjectDetailsChart.destroy();
+        }
+        
+        // 准备图表数据
+        const chartData = {
+          labels: subject.ratings.map(r => {
+            const level = ratingLevels.find(l => l.id === r.levelId);
+            return level ? level.name : '';
+          }),
+          datasets: [{
+            label: '评价数量',
+            data: subject.ratings.map(r => r.count),
+            backgroundColor: subject.ratings.map(r => {
+              const level = ratingLevels.find(l => l.id === r.levelId);
+              return level ? level.color : '#CCCCCC';
+            }),
+            borderWidth: 0
+          }]
+        };
+        
+        // 创建新图表
+        window.subjectDetailsChart = new Chart(ctx, {
+          type: 'bar',
+          data: chartData,
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  precision: 0
+                }
+              }
+            }
+          }
+        });
+      }, 0);
+      
+      // 显示模态框
+      showModal('subject-details-modal');
+    }
+
+    // 显示编辑被测评者模态框
+    function showEditSubjectModal(id) {
+      const subject = subjects.find(s => s.id === id);
+      if (!subject) return;
+      
+      // 填充表单
+      document.getElementById('edit-subject-id').value = subject.id;
+      document.getElementById('edit-subject-name').value = subject.name;
+      document.getElementById('edit-subject-department').value = subject.department;
+      document.getElementById('edit-subject-position').value = subject.position;
+      
+      // 显示模态框
+      showModal('edit-subject-modal');
+    }
+
+    // 显示删除被测评者模态框
+    function showDeleteSubjectModal(id) {
+      const subject = subjects.find(s => s.id === id);
+      if (!subject) return;
+      
+      // 填充确认信息
+      document.getElementById('delete-subject-name').textContent = subject.name;
+      
+      // 保存当前被测评者ID
+      currentSubjectId = id;
+      
+      // 显示模态框
+      showModal('delete-confirm-modal');
+      
+      // 添加确认删除事件监听
+      document.getElementById('confirm-delete-btn').onclick = function() {
+        handleDeleteSubject(currentSubjectId);
+      };
+    }
+
+    // 显示编辑等级模态框
+    function showEditLevelModal(id) {
+      const level = ratingLevels.find(l => l.id === id);
+      if (!level) return;
+      
+      // 填充表单
+      document.getElementById('edit-level-id').value = level.id;
+      document.getElementById('edit-level-name').value = level.name;
+      document.getElementById('edit-level-color').value = level.color;
+      document.getElementById('edit-level-max-count').value = level.maxCount;
+      
+      // 显示模态框
+      showModal('edit-level-modal');
+    }
+
+    // 显示删除等级模态框
+    function showDeleteLevelModal(id) {
+      const level = ratingLevels.find(l => l.id === id);
+      if (!level) return;
+      
+      // 填充确认信息
+      document.getElementById('delete-level-name').textContent = level.name;
+      
+      // 保存当前等级ID
+      currentLevelId = id;
+      
+      // 显示模态框
+      showModal('delete-level-confirm-modal');
+      
+      // 添加确认删除事件监听
+      document.getElementById('confirm-delete-level-btn').onclick = function() {
+        handleDeleteLevel(currentLevelId);
+      };
+    }
+
+    // 显示模态框
+    function showModal(modalId) {
+      // 隐藏所有模态框
+      document.querySelectorAll('#modal-container > div').forEach(modal => {
+        modal.classList.add('hidden');
+      });
+      
+      // 显示指定模态框
+      document.getElementById(modalId).classList.remove('hidden');
+      
+      // 显示模态框容器
+      document.getElementById('modal-container').classList.remove('hidden');
+    }
+
+    // 隐藏模态框
+    function hideModal() {
+      document.getElementById('modal-container').classList.add('hidden');
+    }
+
+    // 显示Toast提示
+    function showToast(type, message) {
+      const toast = document.getElementById('toast');
+      const toastIcon = document.getElementById('toast-icon');
+      const toastMessage = document.getElementById('toast-message');
+      
+      // 设置类型
+      toast.className = 'toast';
+      toast.classList.add(`toast-${type}`);
+      
+      // 设置图标
+      if (type === 'success') {
+        toastIcon.className = 'fa fa-check-circle mr-2';
+      } else if (type === 'error') {
+        toastIcon.className = 'fa fa-exclamation-circle mr-2';
+      } else if (type === 'info') {
+        toastIcon.className = 'fa fa-info-circle mr-2';
+      }
+      
+      // 设置消息
+      toastMessage.textContent = message;
+      
+      // 显示Toast
+      toast.classList.add('show');
+      
+      // 3秒后隐藏
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    // 更新页面
+    function updatePage() {
+      // 隐藏所有页面
+      document.getElementById('login-page').classList.add('hidden');
+      document.getElementById('assessor-login-page').classList.add('hidden');
+      document.getElementById('admin-page').classList.add('hidden');
+      document.getElementById('assessor-page').classList.add('hidden');
+      document.getElementById('assessment-completed-page').classList.add('hidden');
+      
+      // 隐藏所有管理页面内容
+      document.getElementById('dashboard-page').classList.add('hidden');
+      document.getElementById('subjects-page').classList.add('hidden');
+      document.getElementById('settings-page').classList.add('hidden');
+      document.getElementById('results-page').classList.add('hidden');
+      document.getElementById('share-page').classList.add('hidden');
+      
+      // 根据当前页面显示对应内容
+      switch (currentPage) {
+        case 'login':
+          document.getElementById('login-page').classList.remove('hidden');
+          break;
+          
+        case 'assessor-login':
+          document.getElementById('assessor-login-page').classList.remove('hidden');
+          document.getElementById('assessment-title').textContent = adminData.assessmentTitle;
+          document.getElementById('assessment-description').textContent = adminData.assessmentDescription;
+          break;
+          
+        case 'admin':
+        case 'dashboard':
+        case 'subjects':
+        case 'settings':
+        case 'results':
+        case 'share':
+          document.getElementById('admin-page').classList.remove('hidden');
+          
+          // 更新导航标题
+          document.getElementById('nav-assessment-title').textContent = adminData.assessmentTitle;
+          
+          // 根据子页面显示对应内容
+          if (currentPage === 'dashboard' || currentPage === 'admin') {
+            document.getElementById('dashboard-page').classList.remove('hidden');
+            updateDashboard();
+          } else if (currentPage === 'subjects') {
+            document.getElementById('subjects-page').classList.remove('hidden');
+            renderSubjectsTable();
+          } else if (currentPage === 'settings') {
+            document.getElementById('settings-page').classList.remove('hidden');
+            updateSettingsPage();
+          } else if (currentPage === 'results') {
+            document.getElementById('results-page').classList.remove('hidden');
+            updateResultsPage();
+          } else if (currentPage === 'share') {
+            document.getElementById('share-page').classList.remove('hidden');
+            updateSharePage();
+          }
+          
+          // 更新导航激活状态
+          document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('data-page') === currentPage) {
+              link.classList.add('active');
+            }
+          });
+          break;
+          
+        case 'assessor':
+          document.getElementById('assessor-page').classList.remove('hidden');
+          renderAssessorPage();
+          break;
+          
+        case 'assessment-completed':
+          document.getElementById('assessment-completed-page').classList.remove('hidden');
+          break;
+      }
+    }
+
+    // 更新仪表盘页面
+    function updateDashboard() {
+      // 更新统计数据
+      document.getElementById('total-subjects').textContent = subjects.length;
+      
+      // 计算已完成测评人数（每个被测评者至少有一个评价）
+      const completedSubjects = subjects.filter(subject => 
+        subject.ratings.reduce((sum, r) => sum + r.count, 0) > 0
+      ).length;
+      
+      document.getElementById('completed-assessments').textContent = completedSubjects;
+      
+      // 计算完成率
+      const completionRate = subjects.length > 0 ? Math.round((completedSubjects / subjects.length) * 100) : 0;
+      document.getElementById('completion-rate').textContent = `${completionRate}%`;
+      
+      // 计算参与测评人数（去重后的测评者ID数量）
+      const uniqueAssessors = new Set(assessmentRecords.map(record => record.assessorId));
+      document.getElementById('participant-count').textContent = uniqueAssessors.size;
+      
+      // 计算剩余时间
+      const now = new Date();
+      const expireTime = new Date(adminData.expireTime);
+      const remainingTime = expireTime - now;
+      
+      if (remainingTime <= 0) {
+        document.getElementById('remaining-time').textContent = '已结束';
+        document.getElementById('assessment-status').textContent = '已结束';
+        document.getElementById('assessment-status').className = 'badge badge-danger';
+      } else {
+        const days = Math.ceil(remainingTime / (1000 * 60 * 60 * 24));
+        document.getElementById('remaining-time').textContent = `${days}天`;
+        document.getElementById('assessment-status').textContent = '进行中';
+        document.getElementById('assessment-status').className = 'badge badge-success';
+      }
+      
+      // 更新等级分布图表
+      setTimeout(() => {
+        const ctx = document.getElementById('rating-distribution-chart').getContext('2d');
+        
+        // 销毁旧图表
+        if (window.ratingDistributionChart) {
+          window.ratingDistributionChart.destroy();
+        }
+        
+        // 计算各等级总评价数量
+        const levelCounts = {};
+        ratingLevels.forEach(level => {
+          levelCounts[level.id] = 0;
+        });
+        
+        subjects.forEach(subject => {
+          subject.ratings.forEach(rating => {
+            levelCounts[rating.levelId] += rating.count;
+          });
+        });
+        
+        // 准备图表数据
+        const chartData = {
+          labels: ratingLevels.map(level => level.name),
+          datasets: [{
+            label: '评价数量',
+            data: ratingLevels.map(level => levelCounts[level.id]),
+            backgroundColor: ratingLevels.map(level => level.color),
+            borderWidth: 0
+          }]
+        };
+        
+        // 创建新图表
+        window.ratingDistributionChart = new Chart(ctx, {
+          type: 'bar',
+          data: chartData,
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  precision: 0
+                }
+              }
+            }
+          }
+        });
+      }, 0);
+      
+      // 更新最近测评记录
+      const recentRecordsContainer = document.getElementById('recent-records');
+      recentRecordsContainer.innerHTML = '';
+      
+      // 获取最近10条记录
+      const recentRecords = [...assessmentRecords]
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+        .slice(0, 10);
+      
+      if (recentRecords.length === 0) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td colspan="3" class="table-cell text-center text-gray-500">暂无记录</td>
+        `;
+        recentRecordsContainer.appendChild(row);
+      } else {
+        recentRecords.forEach(record => {
+          const subject = subjects.find(s => s.id === record.subjectId);
+          const level = ratingLevels.find(l => l.id === record.levelId);
+          
+          if (!subject || !level) return;
+          
+          const date = new Date(record.timestamp).toLocaleString('zh-CN');
+          
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="table-cell">${subject.name}</td>
+            <td class="table-cell">
+              <span class="badge" style="background-color: ${level.color}20; color: ${level.color}">${level.name}</span>
+            </td>
+            <td class="table-cell">${date}</td>
+          `;
+          recentRecordsContainer.appendChild(row);
+        });
+      }
+    }
+
+    // 更新设置页面
+    function updateSettingsPage() {
+      // 填充表单
+      document.getElementById('settings-title').value = adminData.assessmentTitle;
+      document.getElementById('settings-description').value = adminData.assessmentDescription;
+      document.getElementById('settings-password').value = adminData.sharePassword;
+      
+      // 格式化日期时间
+      const expireDate = new Date(adminData.expireTime);
+      const year = expireDate.getFullYear();
+      const month = String(expireDate.getMonth() + 1).padStart(2, '0');
+      const day = String(expireDate.getDate()).padStart(2, '0');
+      const hours = String(expireDate.getHours()).padStart(2, '0');
+      const minutes = String(expireDate.getMinutes()).padStart(2, '0');
+      
+      document.getElementById('settings-expire-time').value = `${year}-${month}-${day}T${hours}:${minutes}`;
+      
+      // 渲染等级设置
+      renderRatingLevels();
+    }
+
+    // 更新结果统计页面
+    function updateResultsPage() {
+      // 计算总评价数
+      const totalRatings = subjects.reduce((sum, subject) => {
+        return sum + subject.ratings.reduce((s, r) => s + r.count, 0);
+      }, 0);
+      
+      document.getElementById('total-ratings').textContent = totalRatings;
+      
+      // 计算平均评价数/人
+      const avgRatingsPerSubject = subjects.length > 0 ? (totalRatings / subjects.length).toFixed(1) : 0;
+      document.getElementById('avg-ratings-per-subject').textContent = avgRatingsPerSubject;
+      
+      // 计算最高和最低评价等级
+      let highestRatingLevel = '-';
+      let lowestRatingLevel = '-';
+      
+      if (ratingLevels.length > 0) {
+        highestRatingLevel = ratingLevels[0].name;
+        lowestRatingLevel = ratingLevels[ratingLevels.length - 1].name;
+      }
+      
+      document.getElementById('highest-rating-level').textContent = highestRatingLevel;
+      document.getElementById('lowest-rating-level').textContent = lowestRatingLevel;
+      
+      // 更新总体等级分布图表
+      setTimeout(() => {
+        // 饼图
+        const pieCtx = document.getElementById('overall-rating-chart').getContext('2d');
+        
+        if (window.overallRatingChart) {
+          window.overallRatingChart.destroy();
+        }
+        
+        // 计算各等级总评价数量
+        const levelCounts = {};
+        ratingLevels.forEach(level => {
+          levelCounts[level.id] = 0;
+        });
+        
+        subjects.forEach(subject => {
+          subject.ratings.forEach(rating => {
+            levelCounts[rating.levelId] += rating.count;
+          });
+        });
+        
+        const pieChartData = {
+          labels: ratingLevels.map(level => level.name),
+          datasets: [{
+            data: ratingLevels.map(level => levelCounts[level.id]),
+            backgroundColor: ratingLevels.map(level => level.color),
+            borderWidth: 0
+          }]
+        };
+        
+        window.overallRatingChart = new Chart(pieCtx, {
+          type: 'pie',
+          data: pieChartData,
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'right'
+              }
+            }
+          }
+        });
+        
+        // 柱状图
+        const barCtx = document.getElementById('rating-comparison-chart').getContext('2d');
+        
+        if (window.ratingComparisonChart) {
+          window.ratingComparisonChart.destroy();
+        }
+        
+        const barChartData = {
+          labels: subjects.map(s => s.name),
+          datasets: ratingLevels.map(level => {
+            return {
+              label: level.name,
+              data: subjects.map(subject => {
+                const rating = subject.ratings.find(r => r.levelId === level.id);
+                return rating ? rating.count : 0;
+              }),
+              backgroundColor: level.color
+            };
+          })
+        };
+        
+        window.ratingComparisonChart = new Chart(barCtx, {
+          type: 'bar',
+          data: barChartData,
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: 'top'
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  precision: 0
+                }
+              }
+            }
+          }
+        });
+      }, 0);
+      
+      // 更新被测评者详细统计表格
+      const statsTable = document.getElementById('subjects-stats-table');
+      statsTable.innerHTML = '';
+      
+      if (subjects.length === 0) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td colspan="3" class="table-cell text-center text-gray-500">暂无统计数据</td>
+        `;
+        statsTable.appendChild(row);
+      } else {
+        subjects.forEach(subject => {
+          const totalRatings = subject.ratings.reduce((sum, r) => sum + r.count, 0);
+          
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td class="table-cell">${subject.name}</td>
+            <td class="table-cell">${totalRatings}</td>
+            <td class="table-cell">
+              <button class="btn btn-outline py-1 px-3 text-sm" onclick="showSubjectDetails(${subject.id})">
+                查看详情
+              </button>
+            </td>
+          `;
+          statsTable.appendChild(row);
+        });
+      }
+    }
+
+    // 更新分享链接页面
+    function updateSharePage() {
+      // 生成分享链接
+      const baseUrl = window.location.href.split('?')[0];
+      const shareLink = `${baseUrl}?mode=assessor`;
+      
+      document.getElementById('share-link').value = shareLink;
+      document.getElementById('share-password').value = adminData.sharePassword;
+      
+      // 生成二维码
+      const qrcodeContainer = document.getElementById('qrcode-container');
+      qrcodeContainer.innerHTML = `
+        <div class="text-center">
+          <p class="text-gray-500 mb-2">请使用微信扫描二维码</p>
+          <div class="bg-white p-2 inline-block border border-gray-200 rounded-md">
+            <canvas id="qrcode-canvas"></canvas>
+          </div>
+        </div>
+      `;
+      
+      // 使用QRCode库生成二维码
+      setTimeout(() => {
+        const canvas = document.getElementById('qrcode-canvas');
+        if (canvas) {
+          QRCode.toCanvas(canvas, shareLink, {
+            width: 200,
+            margin: 1,
+            color: {
+              dark: '#000000',
+              light: '#ffffff'
+            }
+          }, function(error) {
+            if (error) {
+              console.error('二维码生成失败:', error);
+              canvas.parentElement.innerHTML = `
+                <div class="text-center text-gray-400 py-8 px-8">
+                  <i class="fa fa-qrcode text-4xl"></i>
+                  <p class="mt-2 text-sm">二维码生成失败</p>
+                </div>
+              `;
+            }
+          });
+        }
+      }, 0);
+    }
+  </script>
+</body>
+</html>

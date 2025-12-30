@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>测试页面</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      background-color: #f0f0f0;
+    }
+    .container {
+      text-align: center;
+      padding: 20px;
+      background-color: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      background-color: #3B82F6;
+      color: white;
+      text-decoration: none;
+      border-radius: 4px;
+      margin: 10px;
+    }
+    .btn:hover {
+      background-color: #2563EB;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>测评小程序测试</h1>
+    <p>服务器正在运行中...</p>
+    <div>
+      <a href="index.html" class="btn">管理员登录</a>
+      <a href="index.html?mode=assessor" class="btn">测评用户入口</a>
+      <a href="test-link.html" class="btn">测试分享链接</a>
+    </div>
+    <p style="margin-top: 20px; color: #666;">
+      如果页面显示空白，请检查浏览器控制台是否有错误信息。
+    </p>
+  </div>
+</body>
+</html>
